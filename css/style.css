@@ -110,3 +110,6 @@ aside ul { margin: 4px 0; padding-left: 18px; }
 .foot { max-width: 1480px; margin: 0 auto; padding: 16px 24px 40px; font-size: 12px; color: var(--mute); border-top: 1px solid var(--line); }
 @media (max-width: 1100px) { .layout { grid-template-columns: 180px minmax(0, 1fr); } aside { grid-column: 1 / -1; position: static; max-height: none; } }
 @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } nav { position: static; flex-direction: row; overflow-x: auto; } .grid2, .grid3 { grid-template-columns: 1fr; } }
+.unitwarn { border: 1px solid var(--red); border-left: 4px solid var(--red); background: #fdf5f4; padding: 10px 14px; margin: 8px 0 12px; font-size: 14px; }
+.steps { margin: 0 0 10px; padding-left: 22px; font-size: 14px; line-height: 1.8; }
+.steps code { font-family: var(--mono); background: #f3efec; padding: 0 4px; }

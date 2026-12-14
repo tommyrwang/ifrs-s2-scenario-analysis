@@ -1,7 +1,7 @@
 import * as C from './content.js';
 import { load, save } from './store.js';
 import { check, triage, systemTriage, ranked, keyVars, commonVars, selectedRisks, scenName, libOf } from './rules.js';
-import { METHODS, ngfsOptions, compute, price } from './carbon.js';
+import { METHODS, compute } from './carbon.js';
 import { buildDraft } from './draft.js';
 import { exportDraftDocx, exportEvidenceDocx } from './export.js';
 
@@ -17,14 +17,13 @@ function blank() {
     s1: { segments: C.DEFAULT_SEGMENTS.map((n) => ({ id: uid(), name: n, locations: '', share: '', resources: [], resourcesOther: '', dept: '', note: '' })), scope: '' },
     s2: { threshold: '', horizons: { short: { years: '', link: '', linkOther: '' }, mid: { years: '', link: '', linkOther: '' }, long: { years: '', link: '', linkOther: '' } }, items: [] },
     s3: { vars: [], na: {} },
-    s4: { scen: [], carbon: { emission: '', emissionYear: '', path: 'flat', pct: '', customEmission: {}, leakage: '', period: '', plan: '無', planFuture: '', planReason: '', fx: '', fxDate: '', infl: '', inflSource: '', profit: '', years: [], model: '', region: '', m2base: '', m2baseReason: '', m3: {}, m3source: '', chosen: '', chosenReason: '' } },
+    s4: { scen: [], carbon: { emission: '', emissionYear: '', path: 'flat', pct: '', customEmission: {}, leakage: '', period: '', plan: '無', planFuture: '', planReason: '', fx: '', fxDate: '', infl: '', inflSource: '', profit: '', years: [], ngfsVersion: '', ngfsDate: '', prices: {}, model: '', region: '', m2base: '', m2baseReason: '', m3: {}, m3source: '', chosen: '', chosenReason: '' } },
     s5: { matrix: {}, finance: '', assets: '', invest: '', noRegret: [''], cond: [], conclusion: '', unquantReason: '' },
     log: [],
   };
 }
 
 let st = blank();
-let ngfs = null;
 let page = 's0';
 let saveTimer = null;
 
@@ -191,25 +190,23 @@ function renderS4() {
   const libTable = C.SCENARIOS.filter((x) => x.source === 'NGFS 第五版').map((x) => `<tr><td>${esc(x.family)}</td><td>${esc(x.name)}</td><td>${esc([x.note, x.warming].filter(Boolean).join('；'))}</td></tr>`).join('');
   return `${stepHead(s)}
   <section class="card"><h2>情境參數庫：NGFS 第五版長期情境</h2><div class="tablewrap"><table class="ws"><thead><tr><th>類別</th><th>情境</th><th>設定要點</th></tr></thead><tbody>${libTable}</tbody></table></div>
-  <p class="hint">資料來源：NGFS (2024, 2025a, 2025b)。NGFS 說明第五版實體風險損失函數所依據之 Kotz 等人（2024）研究受到學界質疑，引用其總經損失變數時應註明。</p></section>
+  <p class="hint">資料來源：NGFS (2024, 2025a, 2025b)。NGFS 說明第五版實體風險損失估計所依據之 Kotz 等人（2024）論文已撤回，受影響者包括 REMIND-MAgPIE「Integrated Physical Damages」情境、部分 NiGEM 實體與綜合產出及「Kotz-Wenz」GDP 變數；其他變數不受影響。</p></section>
   <section class="card"><h2>所選情境</h2>${cards || '<p class="empty">尚未新增情境</p>'}<button data-action="add-scen">＋ 新增情境</button></section>
   ${renderCarbon()}`;
 }
 
 function renderCarbon() {
   const c = st.s4.carbon;
-  if (!ngfs) return '<section class="card"><h2>碳費半量化計算</h2><p>參數庫載入中……</p></section>';
-  const opts = ngfsOptions(ngfs).map((o) => ({ v: `${o.model}｜${o.region}`, label: `${o.model}｜${ngfs.meta.regionNote[o.region] || o.region}` }));
   const scens = st.s4.scen.filter((s) => libOf(s)?.ngfsKey);
   const years = (c.years || []).map(Number).sort();
   let table = '';
-  if (scens.length && years.length && c.model) {
+  if (scens.length && years.length) {
     const head = `<tr><th>情境</th><th>方法</th>${years.map((y) => `<th>${y}</th>`).join('')}</tr>`;
     const body = scens.map((s) => {
       const key = libOf(s).ngfsKey;
       return METHODS.map((m, mi) => {
         const cells = years.map((y) => {
-          const r = compute(c, ngfs, key, m.v, y);
+          const r = compute(c, key, m.v, y);
           if (r.rate === null) return `<td class="na" title="${esc(r.note)}">${esc(r.note)}</td>`;
           const pct = r.fee !== null && Number(c.profit) ? `<br><span class="hint">占營業利益 ${(r.fee / Number(c.profit) * 100).toFixed(1)}%</span>` : '';
           return `<td>費率 ${Math.round(r.rate).toLocaleString()} 元${r.fee !== null ? `<br><b>碳費 ${Math.round(r.fee).toLocaleString()} 元</b>` : ''}${pct}${r.note ? `<br><span class="warn">${esc(r.note)}</span>` : ''}</td>`;
@@ -219,9 +216,18 @@ function renderCarbon() {
     }).join('');
     table = `<div class="tablewrap"><table class="ws calc">${head}${body}</table></div>`;
   }
-  const m3inputs = c.model && scens.length && years.length ? scens.map((s) => { const key = libOf(s).ngfsKey; return `<div class="m3row"><b>${esc(scenName(s))}</b>${years.map((y) => field(`${y} 年費率（元／公噸）`, inp(`s4.carbon.m3.${key}.${y}`, '', 'number'), false)).join('')}</div>`; }).join('') : '';
-  const rawPrices = c.model && scens.length && years.length ? `<details><summary>查看參數庫情境碳價（${esc(ngfs.meta.unit)}）</summary><table class="mini"><tr><th>情境</th>${[...new Set([2025, 2030, ...years])].sort().map((y) => `<th>${y}</th>`).join('')}</tr>${scens.map((s) => `<tr><td>${esc(scenName(s))}</td>${[...new Set([2025, 2030, ...years])].sort().map((y) => { const p = price(ngfs, c.model, c.region, libOf(s).ngfsKey, y); return `<td>${p === null ? '—' : p}</td>`; }).join('')}</tr>`).join('')}</table>
-    <p class="hint">來源：${esc(ngfs.meta.source)}（<a href="${ngfs.meta.sourceUrl}" target="_blank" rel="noopener">NGFS Scenario Explorer</a>），變數 ${esc(ngfs.meta.variable)}，下載日期 ${esc(ngfs.meta.downloaded)}。本工具僅節錄碳價一項變數供引用，完整資料請至原平台取得。</p></details>` : '';
+  const m3inputs = scens.length && years.length ? scens.map((s) => { const key = libOf(s).ngfsKey; return `<div class="m3row"><b>${esc(scenName(s))}</b>${years.map((y) => field(`${y} 年費率（元／公噸）`, inp(`s4.carbon.m3.${key}.${y}`, '', 'number'), false)).join('')}</div>`; }).join('') : '';
+  const pyears = [...new Set([...(c.m2base ? [Number(c.m2base)] : []), ...years])].sort();
+  const priceGrid = scens.length && pyears.length ? `<div class="tablewrap"><table class="ws"><tr><th>情境</th>${pyears.map((y) => `<th>${y} 年<br><span class="hint">US$2010/t CO2</span></th>`).join('')}</tr>${scens.map((s) => { const key = libOf(s).ngfsKey; return `<tr><td>${esc(scenName(s))}</td>${pyears.map((y) => `<td>${inp(`s4.carbon.prices.${key}.${y}`, '', 'number')}</td>`).join('')}</tr>`; }).join('')}</table></div>` : '<p class="empty">請先在上方選擇 NGFS 情境，並勾選試算年份（使用方法二時也請先選基準年）。</p>';
+  const ngfsGuide = `<div class="unitwarn"><b>單位提醒：</b>NGFS 碳價單位為 <b>2010 年美元／公噸 CO2</b>（US$2010/t CO2），不是當年美元，也不是新臺幣。請照原值填入，不要自行換算；方法一會再用下方的換算係數與匯率轉成新臺幣。</div>
+    <ol class="steps">
+      <li>開啟 <a href="https://data.ene.iiasa.ac.at/ngfs/" target="_blank" rel="noopener">NGFS Scenario Explorer</a>（IIASA 維護；依網站畫面登入）。</li>
+      <li>選擇資料版本，目前最新為第五版（Phase V，2024 年 11 月發布）。</li>
+      <li>依序篩選：Model（模型）、Scenario（情境）、Region（區域）、Variable 選 <code>Price|Carbon</code>。</li>
+      <li>查看各年份數值，或下載 xlsx／csv 檔保存，作為底稿佐證。</li>
+      <li>把數值填入下表，並記下版本、模型、區域與查詢日期。</li>
+    </ol>
+    <p class="hint">同一情境由不同模型產出的碳價可能相差數倍，請自行決定採用哪個模型與區域，並在佐證底稿說明理由。官方說明見 <a href="https://www.ngfs.net/ngfs-scenarios-portal/data-resources/" target="_blank" rel="noopener">NGFS Scenarios Portal：Explore the data</a>。</p>`;
   return `<section class="card"><h2>碳費半量化計算</h2>
     <p>對所選的 NGFS 情境，用三種轉譯方法各算一次未來碳費並排呈現。三種方式算出的結果可能相差數倍，足以改變韌性結論；轉譯方式本身屬於第 22 段(b)(ii)(1)要求揭露的政策假設。</p>
     <details class="clauses"><summary>《碳費收費辦法》相關條文</summary>${C.CARBON_FEE.articles.map((a) => `<div class="clause"><b>${esc(a.no)}</b><p>${esc(a.text)}</p><p class="hint">${esc(a.note)}</p></div>`).join('')}<p class="hint">${esc(C.CARBON_FEE.ratesSource)}。${esc(C.CARBON_FEE.amendmentNote)}資料整理日期 ${C.CARBON_FEE.asOf}。</p><p class="links"><a href="${C.CARBON_FEE.lawUrl}" target="_blank" rel="noopener">全國法規資料庫：碳費收費辦法</a></p></details>
@@ -239,7 +245,6 @@ function renderCarbon() {
     </div>
     ${c.path === 'custom' && years.length ? `<div class="grid3">${years.map((y) => field(`${y} 年排放量`, inp(`s4.carbon.customEmission.${y}`, '', 'number'))).join('')}</div>` : ''}
     <h3>情境碳價與換算</h3><div class="grid3">
-      ${field('NGFS 模型與區域', `<select data-carbon-model><option value="">請選擇</option>${opts.map((o) => `<option value="${esc(o.v)}" ${`${c.model}｜${c.region}` === o.v ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`, true, 'NGFS 各情境由多個模型產出，數值差異大；請自行指定所採模型')}
       ${field('試算年份', multi('s4.carbon.years', ['2030', '2035', '2040', '2050']))}
       ${field('方法二基準年', sel('s4.carbon.m2base', [{ v: '2025', label: '2025 年（貼近現況；低碳價情境倍數易失真）' }, { v: '2030', label: '2030 年（倍數較穩；等於假設費率至 2030 年維持 300 元）' }]), true, '由你判斷，不預選')}
       ${c.m2base ? field('基準年選擇理由', area('s4.carbon.m2baseReason', '', 2)) : ''}
@@ -248,9 +253,11 @@ function renderCarbon() {
       ${field('匯率（新臺幣／美元）', inp('s4.carbon.fx', '', 'number'))}
       ${field('匯率取值日期', inp('s4.carbon.fxDate', '例如 2026-12-31'))}
     </div>
-    ${rawPrices}
+    <h3>情境碳價：自行查詢填入</h3>${ngfsGuide}
+    <div class="grid2">${field('NGFS 資料版本', inp('s4.carbon.ngfsVersion', '例如 Phase V（2024-11）'))}${field('查詢日期', inp('s4.carbon.ngfsDate', '例如 2026-12-15'))}${field('模型', inp('s4.carbon.model', '例如 GCAM、MESSAGEix-GLOBIOM、REMIND-MAgPIE（填完整版本號）'))}${field('區域', inp('s4.carbon.region', '例如 World 或模型中涵蓋台灣的區域'))}</div>
+    ${priceGrid}
     ${m3inputs ? `<h3>方法三：在地費率路徑</h3>${m3inputs}${field('路徑依據與來源', area('s4.carbon.m3source', '例如：依環境部公告之費率調整規劃或國家減量目標推估，須註明來源', 2))}` : ''}
-    <h3>試算結果</h3>${table || '<p class="empty">請先選擇 NGFS 情境、模型與區域及試算年份</p>'}
+    <h3>試算結果</h3>${table || '<p class="empty">請先選擇 NGFS 情境與試算年份，並填入情境碳價</p>'}
     <h3>採用的轉譯方法</h3><div class="grid2">${field('採用方法', sel('s4.carbon.chosen', METHODS.map((m) => ({ v: m.v, label: m.label }))), false)}${c.chosen ? field('採用理由', area('s4.carbon.chosenReason', '', 2)) : ''}</div>
     <p class="hint">選定後，方法、參數與來源會自動寫入草稿 22(b)(ii)(1)。</p></section>`;
 }
@@ -348,7 +355,6 @@ document.addEventListener('change', (e) => {
   }
   if (t.dataset.pathBool) { set(t.dataset.pathBool, t.checked); persist(); render(); return; }
   if (t.dataset.select) { const it = st.s2.items.find((i) => i.id === t.dataset.select); it.selected = t.checked; logEvent('s2', `勾選「${it.name}」`, t.checked ? '進入步驟三' : '取消'); persist(); render(); return; }
-  if (t.dataset.carbonModel !== undefined) { const [m, r] = t.value.split('｜'); st.s4.carbon.model = m || ''; st.s4.carbon.region = r || ''; persist(); render(); return; }
   if (t.tagName === 'SELECT' && t.dataset.path) {
     if (/s3\.vars\.\d+\.override$/.test(t.dataset.path) && t.value) logEvent('s3', `覆寫分流：${get(t.dataset.path.replace('.override', '.name'))}`, t.value);
     render();
@@ -368,7 +374,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'reset') { if (!confirmReset()) return; st = blank(); }
   if (a === 'json') return downloadJson();
   if (a === 'docx-draft') return exportDraftDocx(st, buildDraft(st));
-  if (a === 'docx-evidence') return exportEvidenceDocx(st, buildDraft(st), ngfs, check(st));
+  if (a === 'docx-evidence') return exportEvidenceDocx(st, buildDraft(st), check(st));
   persist(); render();
 });
 
@@ -408,5 +414,4 @@ window.addEventListener('hashchange', () => { page = location.hash.slice(1) || '
   page = location.hash.slice(1) || 's0';
   if (!PAGES.some((p) => p.id === page)) page = 's0';
   render();
-  try { ngfs = await (await fetch('data/ngfs-carbon-price.json')).json(); st._ngfsMeta = ngfs.meta; render(); } catch { /* 離線時碳費試算不可用 */ }
 })();

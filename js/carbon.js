@@ -7,17 +7,12 @@ export const METHODS = [
   { v: 'm3', label: '方法三：在地政策錨定', formula: '費率＝使用者依台灣政策目標與費率審議機制設定之各年費率', limit: '路徑依據須由使用者提供來源。' },
 ];
 
-export function ngfsOptions(data) {
-  const pairs = new Map();
-  data.rows.forEach((r) => pairs.set(`${r.model}｜${r.region}`, { model: r.model, region: r.region }));
-  return [...pairs.values()];
-}
-
-export function price(data, model, region, scenario, year) {
-  const row = data.rows.find((r) => r.model === model && r.region === region && r.scenario === scenario);
-  if (!row) return null;
-  const v = row.values[String(year)];
-  return v === undefined ? null : v;
+// 情境碳價由使用者自行至 NGFS Scenario Explorer 查詢後填入，工具不內建任何 NGFS 數值。
+export function price(c, scenario, year) {
+  const v = c.prices?.[scenario]?.[year];
+  if (v === undefined || v === '' || v === null) return null;
+  const n = Number(v);
+  return isNaN(n) ? null : n;
 }
 
 function emissionAt(c, year) {
@@ -49,19 +44,20 @@ function planFactor(c) {
 }
 
 // 回傳 { rate, fee, note }，rate 單位：新臺幣元／公噸
-export function compute(c, data, scenarioKey, method, year) {
+export function compute(c, scenarioKey, method, year) {
   let rate = null, note = '';
   if (method === 'm1') {
-    const p = price(data, c.model, c.region, scenarioKey, year);
+    const p = price(c, scenarioKey, year);
     const infl = Number(c.infl), fx = Number(c.fx);
-    if (p === null) note = '參數庫無此情境數值';
+    if (p === null) note = `需填 ${year} 年情境碳價`;
     else if (!infl || !fx) note = '需填通膨換算係數與匯率';
     else { rate = p * infl * fx; if (p === 0) note = '此情境此年碳價為 0'; }
   } else if (method === 'm2') {
-    const pb = price(data, c.model, c.region, scenarioKey, c.m2base);
-    const p = price(data, c.model, c.region, scenarioKey, year);
+    const pb = price(c, scenarioKey, c.m2base);
+    const p = price(c, scenarioKey, year);
     if (!c.m2base) note = '需選基準年';
-    else if (pb === null || p === null) note = '參數庫無此情境數值';
+    else if (pb === null) note = `需填基準年 ${c.m2base} 情境碳價`;
+    else if (p === null) note = `需填 ${year} 年情境碳價`;
     else if (pb === 0) note = '基準年情境碳價為 0，無法計算倍數';
     else { rate = CARBON_FEE.rates.general * (p / pb); if (p / pb > 20) note = `倍數 ${(p / pb).toFixed(1)}，可能因基準年碳價過低而失真`; }
   } else if (method === 'm3') {
@@ -82,7 +78,7 @@ export function draftText(st, scenName) {
   const m = METHODS.find((x) => x.v === c.chosen);
   if (!m) return '';
   const parts = [`碳費轉譯採${m.label.replace(/^方法.：/, '')}（${m.formula}）。`];
-  if (c.chosen !== 'm3') parts.push(`情境碳價取自 NGFS 第五版長期情境（${c.model}，區域：${c.region}，單位 2010 年美元／公噸 CO2，下載日期 ${st._ngfsMeta?.downloaded || ''}）。`);
+  if (c.chosen !== 'm3') parts.push(`情境碳價取自 NGFS 情境資料（版本：${c.ngfsVersion || '未填'}；模型：${c.model || '未填'}；區域：${c.region || '未填'}；變數 Price|Carbon，單位 2010 年美元／公噸 CO2；查詢日期 ${c.ngfsDate || '未填'}）。`);
   if (c.chosen === 'm1') parts.push(`2010 年美元換算為當期幣值之係數為 ${c.infl}（來源：${c.inflSource || '未填'}），匯率採 ${c.fx}（取值日期 ${c.fxDate || '未填'}）。`);
   if (c.chosen === 'm2') parts.push(`成長幅度之基準年為 ${c.m2base} 年${c.m2base === '2030' ? '，即假設台灣碳費費率至 2030 年維持每公噸 300 元' : ''}；選擇理由：${c.m2baseReason || '未填'}。`);
   if (c.chosen === 'm3') parts.push(`在地費率路徑依據：${c.m3source || '未填'}。`);

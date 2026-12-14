@@ -56,7 +56,7 @@ export async function exportDraftDocx(st, draft) {
   await download(new (D().Document)({ sections: [{ children }] }), fname('para22_draft'));
 }
 
-export async function exportEvidenceDocx(st, draft, ngfs, chk) {
+export async function exportEvidenceDocx(st, draft, chk) {
   const ch = [...cover(st, 'IFRS S2 氣候情境分析佐證底稿')];
   const typeLbl = (v) => C.RISK_TYPES.find((x) => x.v === v)?.label || '';
   const segName = (id) => st.s1.segments.find((s) => s.id === id)?.name || '';
@@ -91,15 +91,18 @@ export async function exportEvidenceDocx(st, draft, ngfs, chk) {
   });
 
   const c = st.s4.carbon;
-  if (ngfs && c.model && (c.years || []).length) {
+  if ((c.years || []).length) {
     ch.push(h('五、碳費試算', 1));
-    ch.push(p(`參數：基準排放量 ${c.emission || '未填'} 公噸（${c.emissionYear || ''} 年）；排放路徑 ${{ flat: '持平', pct: `每年減少 ${c.pct}%`, custom: '自訂各年數值' }[c.path] || '未填'}；高碳洩漏 ${c.leakage || '未填'}；自主減量計畫 ${c.plan}；NGFS 模型 ${c.model}／${c.region}；方法二基準年 ${c.m2base || '未選'}（理由：${c.m2baseReason || '未填'}）；換算係數 ${c.infl || '未填'}（${c.inflSource || ''}）；匯率 ${c.fx || '未填'}（${c.fxDate || ''}）。`));
+    ch.push(p(`參數：基準排放量 ${c.emission || '未填'} 公噸（${c.emissionYear || ''} 年）；排放路徑 ${{ flat: '持平', pct: `每年減少 ${c.pct}%`, custom: '自訂各年數值' }[c.path] || '未填'}；高碳洩漏 ${c.leakage || '未填'}；自主減量計畫 ${c.plan}；NGFS 版本 ${c.ngfsVersion || '未填'}、模型 ${c.model || '未填'}、區域 ${c.region || '未填'}；方法二基準年 ${c.m2base || '未選'}（理由：${c.m2baseReason || '未填'}）；換算係數 ${c.infl || '未填'}（${c.inflSource || ''}）；匯率 ${c.fx || '未填'}（${c.fxDate || ''}）。`));
     const years = c.years.map(Number).sort();
     const rows = [];
-    st.s4.scen.filter((s) => libOf(s)?.ngfsKey).forEach((s) => METHODS.forEach((m) => rows.push([scenName(s), m.label, ...years.map((y) => { const r = compute(c, ngfs, libOf(s).ngfsKey, m.v, y); return r.rate === null ? r.note : `費率 ${Math.round(r.rate)}；碳費 ${r.fee === null ? '—' : Math.round(r.fee).toLocaleString()}${r.note ? `（${r.note}）` : ''}`; })])));
+    st.s4.scen.filter((s) => libOf(s)?.ngfsKey).forEach((s) => METHODS.forEach((m) => rows.push([scenName(s), m.label, ...years.map((y) => { const r = compute(c, libOf(s).ngfsKey, m.v, y); return r.rate === null ? r.note : `費率 ${Math.round(r.rate)}；碳費 ${r.fee === null ? '—' : Math.round(r.fee).toLocaleString()}${r.note ? `（${r.note}）` : ''}`; })])));
     ch.push(table(['情境', '方法', ...years.map(String)], rows));
     ch.push(p(`採用方法：${METHODS.find((m) => m.v === c.chosen)?.label || '未選'}；理由：${c.chosenReason || '未填'}。方法三路徑依據：${c.m3source || '—'}`));
-    ch.push(p(`情境碳價來源：${ngfs.meta.source}，${ngfs.meta.sourceUrl}，變數 ${ngfs.meta.variable}，單位 ${ngfs.meta.unit}，下載日期 ${ngfs.meta.downloaded}。`, { size: 18 }));
+    const pys = [...new Set([...(c.m2base ? [Number(c.m2base)] : []), ...years])].sort();
+    ch.push(p('使用者填入之情境碳價（2010 年美元／公噸 CO2）：', { size: 18 }));
+    ch.push(table(['情境', ...pys.map(String)], st.s4.scen.filter((s) => libOf(s)?.ngfsKey).map((s) => [scenName(s), ...pys.map((y) => { const v = c.prices?.[libOf(s).ngfsKey]?.[y]; return v === undefined || v === '' ? '未填' : String(v); })])));
+    ch.push(p(`情境碳價來源：NGFS Scenario Explorer（IIASA），https://data.ene.iiasa.ac.at/ngfs/，變數 Price|Carbon，單位 US$2010/t CO2；版本 ${c.ngfsVersion || '未填'}，查詢日期 ${c.ngfsDate || '未填'}。數值由使用者自行查詢填入。`, { size: 18 }));
   }
 
   ch.push(h('六、步驟五：韌性評估', 1));

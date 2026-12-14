@@ -31,7 +31,7 @@ python3 -m http.server 8765
 
 - IFRS S2 條文：工具只顯示作者自行整理的條文要旨並連結官方網站，不轉載 IFRS 原文。IFRS Accounting 與 IFRS Sustainability Disclosure Standards 之著作權屬 IFRS Foundation。
 - 台灣法規：溫室氣體排放量收費辦法等，依著作權法第 9 條不得為著作權標的；費率以 2026-12-14 查證之版本為準，請以全國法規資料庫最新版本為準。
-- NGFS 碳價：NGFS Climate Scenarios Phase V（IIASA NGFS Scenario Explorer，https://data.ene.iiasa.ac.at/ngfs），變數 Price|Carbon，單位 US$2010/t CO2，下載日 2026-12-14。僅嵌入 3 個模型、7 個情境、5 個年份之碳價摘錄，並註明出處。
+- NGFS 碳價：工具不內建任何 NGFS 數據。使用者依頁面上的步驟到 NGFS Scenario Explorer（IIASA，https://data.ene.iiasa.ac.at/ngfs/）查詢變數 Price|Carbon 後自行填入，單位為 2010 年美元／公噸 CO2，並記錄版本、模型、區域與查詢日期。
 - vendor/docx.iife.js：docx 9.16.2，MIT License（見 vendor/docx.LICENSE）。
 
 ## 免責聲明
