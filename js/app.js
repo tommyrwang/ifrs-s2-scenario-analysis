@@ -289,12 +289,13 @@ function renderOut() {
   const d = buildDraft(st);
   const missing = d.filter((x) => x.missing.length).length;
   return `<header class="stephead"><div class="kicker">產出</div><h1>第 22 段揭露草稿與佐證底稿</h1>
-    <p class="lead">草稿只用你填入的內容逐款組裝；欄位空白時該款標為缺漏，工具不會以預設文字補上。目前 ${d.length} 款中有 ${missing} 款尚缺資料。</p>
+    <p class="lead">草稿只用你填入的內容逐款組裝；欄位空白時該款標為缺漏，工具不會以預設文字補上。目前 ${d.length} 款中有 ${missing} 款尚缺資料。點任一款可展開內容，完整全文請匯出 Word 檢視。</p>
     <div class="actions"><button data-action="docx-draft">匯出草稿（Word）</button><button data-action="docx-evidence">匯出佐證底稿（Word）</button><button data-action="json" class="ghost">匯出 JSON 備份</button></div></header>
-    ${d.map((x) => `<section class="clauseout ${x.missing.length ? 'missing' : ''}"><div class="code">22${esc(x.code)}</div><h3>${esc(x.title)}</h3>
-      ${x.text ? `<p>${esc(x.text).replace(/\n/g, '<br>')}</p>` : ''}
+    <div class="outlist">${d.map((x) => `<details class="clauseout ${x.missing.length ? 'missing' : ''}" ${x.missing.length ? 'open' : ''}>
+      <summary><span class="code">22${esc(x.code)}</span><span class="ttl">${esc(x.title)}</span>${x.missing.length ? `<span class="st todo">尚缺 ${x.missing.length} 項</span>` : '<span class="st done">完成</span>'}</summary>
+      <div class="body">${x.text ? `<p>${esc(x.text).replace(/\n/g, '<br>')}</p>` : ''}
       ${x.missing.length ? `<div class="gap">尚缺：${x.missing.map(esc).join('；')}</div>` : ''}
-      <div class="src">來源：${esc(x.source)}</div></section>`).join('')}`;
+      <div class="src">來源：${esc(x.source)}</div></div></details>`).join('')}</div>`;
 }
 
 // ── 版面 ──
