@@ -221,11 +221,11 @@ function renderCarbon() {
   const priceGrid = scens.length && pyears.length ? `<div class="tablewrap"><table class="ws"><tr><th>情境</th>${pyears.map((y) => `<th>${y} 年<br><span class="hint">US$2010/t CO2</span></th>`).join('')}</tr>${scens.map((s) => { const key = libOf(s).ngfsKey; return `<tr><td>${esc(scenName(s))}</td>${pyears.map((y) => `<td>${inp(`s4.carbon.prices.${key}.${y}`, '', 'number')}</td>`).join('')}</tr>`; }).join('')}</table></div>` : '<p class="empty">請先在上方選擇 NGFS 情境，並勾選試算年份（使用方法二時也請先選基準年）。</p>';
   const ngfsGuide = `<div class="unitwarn"><b>單位提醒：</b>NGFS 碳價單位為 <b>2010 年美元／公噸 CO2</b>（US$2010/t CO2），不是當年美元，也不是新臺幣。請照原值填入，不要自行換算；方法一會再用下方的換算係數與匯率轉成新臺幣。</div>
     <ol class="steps">
-      <li>開啟 <a href="https://data.ene.iiasa.ac.at/ngfs/" target="_blank" rel="noopener">NGFS Scenario Explorer</a>（IIASA 維護；依網站畫面登入）。</li>
-      <li>選擇資料版本，目前最新為第五版（Phase V，2024 年 11 月發布）。</li>
-      <li>依序篩選：Model（模型）、Scenario（情境）、Region（區域）、Variable 選 <code>Price|Carbon</code>。</li>
-      <li>查看各年份數值，或下載 xlsx／csv 檔保存，作為底稿佐證。</li>
-      <li>把數值填入下表，並記下版本、模型、區域與查詢日期。</li>
+      <li>開啟 <a href="https://data.ene.iiasa.ac.at/ngfs/" target="_blank" rel="noopener">NGFS Scenario Explorer</a>（IIASA 維護，目前為第五版 Phase V），點登入框下方的「Guest login」以訪客身分進入，不需註冊。</li>
+      <li>在工作區清單中開啟公開工作區「2.a GCAM 6.0 NGFS: Energy system and policy」，第一個面板就是「Carbon Price」。其他模型請找同系列工作區，例如「2.b MESSAGEix-GLOBIOM 2.0-M-R12」。</li>
+      <li>點面板工具列的「Show as table」切成表格，可看到 Model、Scenario、Region、Variable（<code>Price|Carbon</code>）、Unit 與各年數值。</li>
+      <li>面板預設區域為 World。要改區域，點面板右側的篩選按鈕，在「Regions」分頁選擇後套用。</li>
+      <li>把數值填入下表，並記下版本、模型、區域與查詢日期；需要原始檔作為底稿佐證時，可從網站上方的「Downloads」或面板的下載功能保存。</li>
     </ol>
     <p class="hint">同一情境由不同模型產出的碳價可能相差數倍，請自行決定採用哪個模型與區域，並在佐證底稿說明理由。官方說明見 <a href="https://www.ngfs.net/ngfs-scenarios-portal/data-resources/" target="_blank" rel="noopener">NGFS Scenarios Portal：Explore the data</a>。</p>`;
   return `<section class="card"><h2>碳費半量化計算</h2>
