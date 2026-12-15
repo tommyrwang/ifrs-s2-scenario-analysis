@@ -230,7 +230,7 @@ function renderCarbon() {
     <p class="hint">同一情境由不同模型產出的碳價可能相差數倍，請自行決定採用哪個模型與區域，並在佐證底稿說明理由。官方說明見 <a href="https://www.ngfs.net/ngfs-scenarios-portal/data-resources/" target="_blank" rel="noopener">NGFS Scenarios Portal：Explore the data</a>。</p>`;
   return `<section class="card"><h2>碳費半量化計算</h2>
     <p>對所選的 NGFS 情境，用三種轉譯方法各算一次未來碳費並排呈現。三種方式算出的結果可能相差數倍，足以改變韌性結論；轉譯方式本身屬於第 22 段(b)(ii)(1)要求揭露的政策假設。</p>
-    <details class="clauses"><summary>《碳費收費辦法》相關條文</summary>${C.CARBON_FEE.articles.map((a) => `<div class="clause"><b>${esc(a.no)}</b><p>${esc(a.text)}</p><p class="hint">${esc(a.note)}</p></div>`).join('')}<p class="hint">${esc(C.CARBON_FEE.ratesSource)}。${esc(C.CARBON_FEE.amendmentNote)}資料整理日期 ${C.CARBON_FEE.asOf}。</p><p class="links"><a href="${C.CARBON_FEE.lawUrl}" target="_blank" rel="noopener">全國法規資料庫：碳費收費辦法</a></p></details>
+    <details class="clauses"><summary>《碳費收費辦法》相關條文</summary>${C.CARBON_FEE.articles.map((a) => `<div class="clause"><b>${esc(a.no)}</b><p>${esc(a.text)}</p>${a.note ? `<p class="hint">${esc(a.note)}</p>` : ''}</div>`).join('')}<p class="hint">${esc(C.CARBON_FEE.ratesSource)}。${esc(C.CARBON_FEE.amendmentNote)}資料整理日期 ${C.CARBON_FEE.asOf}。</p><p class="links"><a href="${C.CARBON_FEE.lawUrl}" target="_blank" rel="noopener">全國法規資料庫：碳費收費辦法</a></p></details>
     <table class="mini">${METHODS.map((m) => `<tr><td><b>${esc(m.label)}</b></td><td>${esc(m.formula)}</td><td>${esc(m.limit)}</td></tr>`).join('')}</table>
     <h3>排放與收費條件</h3><div class="grid3">
       ${field('基準排放量（公噸 CO2e）', inp('s4.carbon.emission', '收費對象工廠之直接排放加用電間接排放', 'number'))}
